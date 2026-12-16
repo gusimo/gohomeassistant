@@ -36,6 +36,30 @@ git repository (see the *Changes* section and the *History* tab).
 - **Traces** tab: every handler run with its trigger, log lines, service
   calls and errors.
 
+## Coding agents (MCP)
+
+A coding agent such as Claude Code can work on your projects: create them, read and
+write files, build and see the compiler errors, read logs and traces, and look up
+entities. It complements an MCP server for Home Assistant itself (e.g.
+ha-mcp), which controls devices but cannot see this add-on.
+
+1. In the add-on's **Configuration** tab, under **Network**, enter a port
+   for *MCP endpoint* (e.g. `8098`) and restart the add-on.
+2. The **Log** tab shows the address, e.g.
+   `http://<this host>:8098/mcp/3f6c…`. Replace `<this host>` with the
+   address of your Home Assistant.
+3. Add it to the agent, for Claude Code:
+
+   ```sh
+   claude mcp add --transport http gohomeassistant http://homeassistant.local:8098/mcp/3f6c…
+   ```
+
+The long random part of the address is the password: whoever knows it can
+change your automations, so treat it like one. It is sent unencrypted, so
+use it in your home network only. To get a new one, delete
+`mcp_secret` in the add-on's data and restart; to turn the endpoint off,
+clear the port.
+
 ## Notes
 
 - The add-on requests the `SYS_PTRACE` capability for the debugger.

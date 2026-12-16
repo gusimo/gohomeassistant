@@ -22,6 +22,8 @@ changed.
   shows what is new since your last visit
 - **Execution traces**: every handler run with what triggered it, what it
   logged, which services it called and what failed
+- **For coding agents too**: an optional MCP endpoint lets Claude Code and
+  others edit projects, build, and read errors, logs and traces
 - **Login with your Home Assistant account** (administrators only)
 
 ![Editor with the entity browser and live logs](docs/screenshots/editor.png)
@@ -223,7 +225,7 @@ needs internet access).
   `$1`, `${1:default}`, `$0` for the final cursor; a literal `$` is `\$`.
 - **Debug** tab: turn on *Debug mode* for a project. It is rebuilt without
   optimizations and runs under Delve, but keeps running normally until a
-  breakpoint is hit. Click left of a line number to set a breakpoint. You
+  breakpoint is hit. Click a line number to set a breakpoint. You
   get Continue (F5), Pause, Step over (F10), Step into (F11), Step out
   (Shift+F11), the call stack and expandable variables. After a hot reload
   the debugger re-attaches with your breakpoints. If the connection to the
@@ -251,6 +253,38 @@ needs internet access).
   own goroutines) get a trace of their own. Traces with steps are kept on
   disk like logs; empty ones only until the next restart.
 
+## Coding agents (MCP)
+
+A coding agent such as Claude Code can work on your projects through an
+[MCP](https://modelcontextprotocol.io) endpoint. It is off by default.
+
+| Tool | |
+|---|---|
+| `list_projects` | Projects with their state and the compiler output of a failed build |
+| `create_project` | A new project with a `main.go` to start from, in its own git repository |
+| `list_files`, `read_file`, `write_file`, `delete_file` | The files of a project. Writing hot-reloads it, like saving in the editor |
+| `build` | Builds and waits: the compiler errors, or that the project runs and what it logged since |
+| `logs` | Log lines from disk, by project, level and text, paging back |
+| `traces` | Handler runs with trigger, log lines, service calls and errors; optionally only failed ones |
+| `search_entities` | Entities with the Go expression to use (`ent.Light.Kitchen`), id, state and name |
+
+It does not call services or change Home Assistant itself; use an MCP server
+for Home Assistant (e.g. [ha-mcp](https://github.com/homeassistant-ai/ha-mcp))
+next to it for that.
+
+To turn it on:
+
+- **App**: enter a port for *MCP endpoint* under Configuration → Network and
+  restart the app.
+- **Standalone**: set `GHA_MCP_PORT=8098` in `.env`.
+
+The log (the app's Log tab, `./start.sh logs`) then shows the address with
+its secret, e.g. `http://<this host>:8098/mcp/3f6c…`. Add it to the agent:
+
+```sh
+claude mcp add --transport http gohomeassistant http://homeassistant.local:8098/mcp/3f6c…
+```
+
 ## Configuration
 
 Everything goes in `.env` (see `.env.example`). `.env` is ignored by git and
@@ -263,6 +297,7 @@ by Docker builds, because it contains your token.
 | `GHA_AUTH` | `ha` | `ha`: log in with your HA account, admins only. `none`: no login (development only) |
 | `GHA_BIND` | `127.0.0.1` | Interface for the UI. Use `0.0.0.0` to reach it from your network |
 | `GHA_PORT` | `8099` | Port for the UI |
+| `GHA_MCP_PORT` | off | Port of the MCP endpoint for [coding agents](#coding-agents-mcp), on the same interface as the UI |
 | `GHA_HA_PUBLIC_URL` | `HA_URL` | HA's URL as your browser sees it, if different (e.g. `HA_URL=http://homeassistant:8123` inside a Docker network) |
 | `GHA_PUBLIC_URL` | from request | GoHomeAssistant's own URL, if it can't be derived (reverse proxy) |
 | `GHA_PROJECTS_HOST_DIR` | Docker volume | Keep projects in a folder on this machine instead, e.g. `./projects` |
@@ -270,7 +305,8 @@ by Docker builds, because it contains your token.
 | `GHA_GIT_EMAIL` | `gohomeassistant@localhost` | E-mail address for commits |
 
 Inside the container the defaults are `GHA_PROJECTS_DIR=/data/projects`,
-`GHA_DATA_DIR=/data/gohomeassistant` and `GHA_HTTP_ADDR=:8099`.
+`GHA_DATA_DIR=/data/gohomeassistant` and `GHA_HTTP_ADDR=:8099`; the MCP
+endpoint listens on `GHA_MCP_ADDR` (unset: off).
 
 ### Without the script
 
@@ -294,6 +330,11 @@ The UI can run arbitrary code with full access to Home Assistant. Therefore:
   Supervisor) are accepted; HA does the login.
 - `GHA_AUTH=none` disables all of this. Use it only on a machine nobody else
   can reach.
+- The MCP endpoint for coding agents is off unless you set a port. It has
+  the same power as the UI and is protected by a 128-bit random secret in
+  its address (`/data/gohomeassistant/mcp_secret`, mode 0600; delete the file
+  for a new one). The secret is printed to the container log only, and is
+  sent unencrypted: use the endpoint in a trusted network.
 - The file and git APIs reject paths outside a project and hidden files
   (`.git`).
 

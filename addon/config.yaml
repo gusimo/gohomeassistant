@@ -3,7 +3,7 @@
 # assembles a local app from this and the sources, without the image line, so
 # HA builds it itself.
 name: GoHomeAssistant
-version: "0.2.0"
+version: "0.3.0"
 slug: gohomeassistant
 description: Write automations in Go, with a web IDE, hot reload, debugger and git
 url: https://github.com/gusimo/gohomeassistant
@@ -23,6 +23,12 @@ ingress_stream: true
 panel_icon: mdi:language-go
 panel_title: GoHomeAssistant
 panel_admin: true
+# MCP endpoint for coding agents (Claude Code, ...). Off until a port is set
+# under Network; the URL with its secret is printed in the add-on log.
+ports:
+  8098/tcp: null
+ports_description:
+  8098/tcp: MCP endpoint for coding agents (disabled while empty)
 # Access to the Home Assistant WebSocket API via the Supervisor.
 homeassistant_api: true
 # Delve (debugger) traces the project processes it starts.
@@ -35,6 +41,7 @@ map:
     read_only: false
 environment:
   GHA_PROJECTS_DIR: /config/projects
+  GHA_MCP_ADDR: ":8098"
 # Build output and caches can be recreated; keep them out of backups.
 backup_exclude:
   - gohomeassistant/build

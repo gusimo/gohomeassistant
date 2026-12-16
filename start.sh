@@ -35,6 +35,9 @@ up)
   docker build -t "$IMAGE" .
   docker rm -f "$NAME" >/dev/null 2>&1 || true
   mounts=(-v gha-data:/data)
+  if [[ -n ${GHA_MCP_PORT:-} ]]; then
+    mounts+=(-p "$BIND:$GHA_MCP_PORT:8098" -e GHA_MCP_ADDR=:8098)
+  fi
   if [[ -n ${GHA_PROJECTS_HOST_DIR:-} ]]; then
     mkdir -p "$GHA_PROJECTS_HOST_DIR"
     mounts+=(-v "$(cd "$GHA_PROJECTS_HOST_DIR" && pwd):/data/projects")
@@ -57,6 +60,7 @@ dev)
   mkdir -p "$projects" data
   echo "GoHomeAssistant (dev): $URL"
   GHA_PROJECTS_DIR=$projects GHA_DATA_DIR=./data GHA_SDK_DIR=./sdk GHA_HTTP_ADDR="$BIND:$PORT" \
+    GHA_MCP_ADDR=${GHA_MCP_PORT:+$BIND:$GHA_MCP_PORT} \
     exec go run ./cmd/gohomeassistant
   ;;
 addon)

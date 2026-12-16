@@ -49,6 +49,7 @@ type Status struct {
 	PID        int       `json:"pid,omitempty"`
 	BuildError string    `json:"buildError,omitempty"` // of the last build, "" if it succeeded
 	BuiltAt    time.Time `json:"builtAt,omitzero"`     // last successful build
+	Builds     int       `json:"builds"`               // finished builds, failed ones included
 	Restarts   int       `json:"restarts"`             // unexpected exits
 	Debug      bool      `json:"debug"`                // debug mode requested
 	DebugPort  int       `json:"debugPort,omitempty"`  // Delve's port while running under the debugger
@@ -104,6 +105,7 @@ func (p *Project) loop(ctx context.Context) {
 		bin, err := p.build(ctx, debug)
 		p.update(func(s *Status) {
 			s.Building = false
+			s.Builds++
 			if err != nil {
 				s.BuildError = strings.TrimPrefix(err.Error(), "exit status 1\n")
 			} else {

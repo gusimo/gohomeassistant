@@ -223,7 +223,7 @@ button.gha-toggled { color: var(--text); background: var(--active); }
 
 /* Debugger */
 .gha-bp { background: var(--err); border-radius: 50%; width: 10px !important; height: 10px !important; margin: 4px 0 0 4px; }
-.monaco-editor .margin-view-overlays .cgmr:hover { cursor: pointer; }
+.monaco-editor .margin-view-overlays .cgmr:hover, .monaco-editor .margin-view-overlays .line-numbers:hover { cursor: pointer; }
 .gha-current-line { background: rgba(255, 200, 0, 0.22); }
 .gha-current-arrow { border-left: 3px solid var(--warn); }
 .gha-dbg-dot { width: 7px; height: 7px; }

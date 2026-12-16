@@ -37,5 +37,5 @@ ENV GOCACHE=/data/gohomeassistant/cache \
     CGO_ENABLED=0
 # /data/projects: your projects. /data/gohomeassistant: builds, generated entities.
 VOLUME /data
-EXPOSE 8099
+EXPOSE 8099 8098
 ENTRYPOINT ["/sbin/tini", "--", "gohomeassistant"]

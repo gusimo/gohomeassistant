@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- MCP endpoint for coding agents such as Claude Code: create projects, list,
+  read and write their files, build and get the compiler errors, read logs and traces,
+  find entities. Off by default; see the documentation.
+
 ## 0.2.0
 
 - Traces tab: every handler run with its trigger, log lines, service calls

@@ -21,6 +21,17 @@
     ]
   },
   {
+    "name": "Mirror state to another entity",
+    "prefix": "mirror",
+    "description": "Turn one entity on and off together with another, e.g. a plug that follows a lamp.",
+    "body": "${1:ent.BinarySensor.Motion}.OnChange(func(ch ha.StateChange) {\n\tif ch.New == nil || (ch.Old != nil && ch.Old.State == ch.New.State) {\n\t\treturn // entity removed, or only an attribute changed\n\t}\n\tswitch ch.New.State {\n\tcase \"on\", \"off\": // not \"unavailable\" or \"unknown\"\n\t\t// homeassistant.turn_on/turn_off work for lights, switches, fans, ...\n\t\tif err := ${2:ent.Light.Kitchen}.CallService(\"homeassistant\", \"turn_\"+ch.New.State, nil); err != nil {\n\t\t\tlog.Printf(\"mirror %s to %s: %v\", ch.EntityID, $2.ID, err)\n\t\t}\n\t}\n})$0",
+    "imports": [
+      "log",
+      "gohomeassistant.local/ent",
+      "ha gohomeassistant.local/sdk"
+    ]
+  },
+  {
     "name": "State held for a while",
     "prefix": "holds",
     "description": "Act when an entity stays in a state for a duration, e.g. no motion for 5 minutes. The timer restarts on every change.",

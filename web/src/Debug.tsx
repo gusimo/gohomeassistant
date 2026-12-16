@@ -243,7 +243,7 @@ export function DebugPanel({ project, status, dbg, breakpointCount, onClearBreak
       {!status?.debug ? (
         <div className="gha-empty">
           Turn on debug mode to set breakpoints that pause this project. The project is rebuilt without optimizations and
-          keeps running until a breakpoint is hit. Click left of a line number to set a breakpoint.
+          keeps running until a breakpoint is hit. Click a line number to set a breakpoint.
         </div>
       ) : (
         <div className="gha-debug-body">

@@ -63,6 +63,8 @@ type Server struct {
 	// SnippetsFile stores the user's own snippets.
 	SnippetsFile string
 	snippetsMu   sync.Mutex
+
+	mcpAPI http.Handler // the REST routes, for the MCP tools
 }
 
 func New(mgr *project.Manager, bus *logbus.Bus, goVersion string, log *slog.Logger) *Server {

@@ -47,9 +47,10 @@ export function Editor(props: Props) {
     setEditor(editor)
     decorations.current = editor.createDecorationsCollection()
     editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.KeyS, () => onSaveRef.current())
-    // Click in the glyph margin (left of the line numbers) toggles a breakpoint.
+    // A click on a line number or left of it toggles a breakpoint.
     editor.onMouseDown((e) => {
-      if (e.target.type === m.editor.MouseTargetType.GUTTER_GLYPH_MARGIN && e.target.position) {
+      const t = e.target.type
+      if ((t === m.editor.MouseTargetType.GUTTER_GLYPH_MARGIN || t === m.editor.MouseTargetType.GUTTER_LINE_NUMBERS) && e.target.position) {
         onToggleRef.current(e.target.position.lineNumber)
       }
     })
@@ -108,6 +109,7 @@ export function Editor(props: Props) {
         tabSize: 4,
         insertSpaces: false, // gofmt style
         glyphMargin: true, // breakpoints
+        selectOnLineNumbers: false, // a click on a line number sets a breakpoint
       }}
     />
   )

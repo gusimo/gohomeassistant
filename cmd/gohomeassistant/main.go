@@ -9,6 +9,8 @@
 //	GHA_DATA_DIR      default /data/gohomeassistant (build outputs, logs)
 //	GHA_SDK_DIR       default /opt/gohomeassistant/sdk
 //	GHA_HTTP_ADDR     default :8099 (web UI)
+//	GHA_MCP_ADDR      e.g. :8098: also serve the MCP endpoint for coding agents
+//	                  there, at /mcp/<secret> (the secret is logged at start)
 //	GHA_AUTH          standalone: "ha" (default, log in with HA, admins only)
 //	                  or "none" (no authentication, development only)
 //	GHA_PUBLIC_URL    optional: URL the browser uses for GoHomeAssistant
@@ -145,6 +147,23 @@ func run(log *slog.Logger, bus *logbus.Bus) error {
 	}()
 	go func() { <-ctx.Done(); srv.Close() }()
 	log.Info("web UI", "addr", addr, "auth", authn.Mode)
+
+	if mcpAddr := os.Getenv("GHA_MCP_ADDR"); mcpAddr != "" {
+		secret, err := server.MCPSecret(filepath.Join(dataDir, "mcp_secret"))
+		if err != nil {
+			return fmt.Errorf("MCP secret: %w", err)
+		}
+		mcp := &http.Server{Addr: mcpAddr, Handler: web.MCPHandler(secret)}
+		go func() {
+			if err := mcp.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				log.Error("MCP server", "err", err)
+			}
+		}()
+		go func() { <-ctx.Done(); mcp.Close() }()
+		// Not through the logger: the secret must not end up in the Logs tab
+		// and the log files.
+		fmt.Fprintf(os.Stderr, "MCP endpoint for coding agents: http://<this host>%s/mcp/%s\n", mcpAddr, secret)
+	}
 
 	log.Info("gohomeassistant started", "projects", projectsDir)
 	return mgr.Run(ctx)
