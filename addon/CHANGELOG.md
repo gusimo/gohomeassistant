@@ -4,7 +4,7 @@
 
 - MCP endpoint for coding agents such as Claude Code: create projects, list,
   read and write their files, build and get the compiler errors, read logs and traces,
-  find entities. Off by default; see the documentation.
+  find entities and services with their parameters. Off by default; see the documentation.
 
 ## 0.2.0
 

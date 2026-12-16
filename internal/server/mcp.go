@@ -37,7 +37,7 @@ Example:
 
 main calls ha.MustConnect() first and ha.Default().Run() last. Handlers get ch.Old and ch.New (either may be nil), with .State and .Attributes.
 
-Writing a file rebuilds and restarts the project; if it doesn't compile, the previous version keeps running. Work like this: pick a project with list_projects or make one with create_project, read its files, find the Go names of entities with search_entities, write_file, then build to see compiler errors, then logs and traces to see what the code did. A trace is one handler run with its trigger, log lines, service calls and errors.`
+Writing a file rebuilds and restarts the project; if it doesn't compile, the previous version keeps running. Work like this: pick a project with list_projects or make one with create_project, read its files, find the Go names of entities with search_entities and of services and their parameters with search_services, write_file, then build to see compiler errors, then logs and traces to see what the code did. A trace is one handler run with its trigger, log lines, service calls and errors.`
 
 type mcpTool struct {
 	Name        string         `json:"name"`
@@ -195,6 +195,15 @@ var mcpTools = []mcpTool{
 			"limit": map[string]any{"type": "integer", "description": "Maximum number of entities, default 50"},
 		}),
 		call: (*Server).mcpEntities,
+	},
+	{
+		Name:        "search_services",
+		Description: "Find services (actions) of this Home Assistant and how to call them from Go. Up to 5 matches are shown in full: the method on entities (e.g. ent.Light.Kitchen.TurnOn), the call for any target (ent.Svc.Light.TurnOn) and the fields of the parameter type (p.LightTurnOn) with their Go types and descriptions. More matches are listed by name and description only.",
+		InputSchema: schema([]string{"query"}, map[string]any{
+			"query": map[string]any{"type": "string", "description": "The full name of a service, e.g. \"light.turn_on\", or words from its name or description, e.g. \"light.\" or \"notify\"; all words must match"},
+			"limit": map[string]any{"type": "integer", "description": "Maximum number of services listed by name, default 100"},
+		}),
+		call: (*Server).mcpServices,
 	},
 }
 

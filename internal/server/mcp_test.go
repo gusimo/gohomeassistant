@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gusimo/gohomeassistant/internal/codegen"
 	"github.com/gusimo/gohomeassistant/internal/ha"
 	"github.com/gusimo/gohomeassistant/internal/hatest"
 	"github.com/gusimo/gohomeassistant/internal/logbus"
@@ -97,6 +98,7 @@ func TestMCP(t *testing.T) {
 	web := New(mgr, bus, "1.24", log)
 	web.HA = client
 	web.Refs = func() map[string]string { return map[string]string{"light.kitchen": "ent.Light.Kitchen"} }
+	web.EntDir = filepath.Join(root, "ent")
 	srv := httptest.NewServer(web.MCPHandler(secret))
 	defer srv.Close()
 
@@ -123,7 +125,7 @@ func TestMCP(t *testing.T) {
 		InputSchema struct{ Type string }
 	}
 	json.Unmarshal(c.rpc("tools/list", nil)["tools"], &tools)
-	if len(tools) != 10 || tools[0].InputSchema.Type != "object" {
+	if len(tools) != 11 || tools[0].InputSchema.Type != "object" {
 		t.Fatalf("tools: %+v", tools)
 	}
 
@@ -211,6 +213,67 @@ func TestMCP(t *testing.T) {
 	}
 	if text := entities(map[string]any{"query": "garage"}); text != "no entity matches" {
 		t.Fatalf("search_entities without match: %q", text)
+	}
+
+	// Services come as the generated code offers them.
+	if text, isErr := c.tool("search_services", map[string]any{"query": "light"}); !isErr || !strings.Contains(text, "not generated yet") {
+		t.Fatalf("search_services before generation: %q", text)
+	}
+	var states []codegen.State
+	var services codegen.Services
+	json.Unmarshal([]byte(`[{"entity_id":"light.kitchen","attributes":{}},{"entity_id":"switch.plug","attributes":{}}]`), &states)
+	json.Unmarshal([]byte(`{
+		"light":{
+			"turn_on":{"name":"Turn on","description":"Turns on one or more lights.","fields":{
+				"brightness_pct":{"description":"Brightness in percent.","selector":{"number":{"min":0,"max":100}}},
+				"advanced":{"fields":{"effect":{"required":true,"selector":{"text":{}}}}}},
+				"target":{"entity":[{"domain":["light"]}]}},
+			"turn_off":{"name":"Turn off","fields":{},"target":{"entity":[{"domain":["light"]}]}},
+			"toggle":{"fields":{},"target":{"entity":[{"domain":["light"]}]}}},
+		"homeassistant":{
+			"turn_on":{"name":"Generic turn on","fields":{},"target":{"entity":[{}]}},
+			"turn_off":{"fields":{},"target":{"entity":[{}]}},
+			"toggle":{"fields":{},"target":{"entity":[{}]}},
+			"restart":{"name":"Restart","fields":{}}},
+		"notify":{"notify":{"description":"Sends a notification.","fields":{"message":{"required":true,"selector":{"text":{}}}}}}}`), &services)
+	files, _, err := codegen.Generate(states, services)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(filepath.Join(web.EntDir, "p"), 0o755)
+	os.WriteFile(filepath.Join(web.EntDir, "ent.go"), files.Ent, 0o644)
+	os.WriteFile(filepath.Join(web.EntDir, "p", "p.go"), files.Params, 0o644)
+
+	text, _ = c.tool("search_services", map[string]any{"query": "light.turn_on"})
+	for _, want := range []string{
+		"light.turn_on: Turn on. Turns on one or more lights\n",
+		"method of light entities: <entity>.TurnOn(p.LightTurnOn{...})",
+		"on any target: ent.Svc.Light.TurnOn(ha.Target{",
+		"BrightnessPct float64 // ",
+		"Brightness in percent",
+		"Effect string // ",
+		"Extra map[string]any",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("search_services light.turn_on lacks %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "turn_off") || strings.Contains(text, "homeassistant.turn_on") {
+		t.Errorf("the full name should match one service only:\n%s", text)
+	}
+	if text, _ := c.tool("search_services", map[string]any{"query": "restart"}); !strings.Contains(text, "call: ent.Svc.Homeassistant.Restart(p.HomeassistantRestart{...})") || !strings.Contains(text, "only has Extra") {
+		t.Errorf("service without target:\n%s", text)
+	}
+	// Many matches: names only.
+	text, _ = c.tool("search_services", map[string]any{"query": "t"})
+	if strings.Count(text, "\n") < 8 || !strings.Contains(text, "notify.notify\tSends a notification\n") || strings.Contains(text, "Fields of") {
+		t.Errorf("list of services:\n%s", text)
+	}
+	if text, _ := c.tool("search_services", map[string]any{"query": "t", "limit": 2}); !strings.Contains(text, "and 6 more") {
+		t.Errorf("limited list of services:\n%s", text)
+	}
+	if text, _ := c.tool("search_services", map[string]any{"query": "vacuum"}); text != "no service matches" {
+		t.Errorf("search_services without match: %q", text)
 	}
 
 	// The same limits as the web UI.

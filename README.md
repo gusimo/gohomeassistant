@@ -266,6 +266,7 @@ A coding agent such as Claude Code can work on your projects through an
 | `build` | Builds and waits: the compiler errors, or that the project runs and what it logged since |
 | `logs` | Log lines from disk, by project, level and text, paging back |
 | `traces` | Handler runs with trigger, log lines, service calls and errors; optionally only failed ones |
+| `search_services` | Services with the Go calls (`ent.Light.Kitchen.TurnOn`, `ent.Svc.Light.TurnOn`) and the fields of their parameters (`p.LightTurnOn`) |
 | `search_entities` | Entities with the Go expression to use (`ent.Light.Kitchen`), id, state and name |
 
 It does not call services or change Home Assistant itself; use an MCP server

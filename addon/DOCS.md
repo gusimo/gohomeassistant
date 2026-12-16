@@ -40,7 +40,7 @@ git repository (see the *Changes* section and the *History* tab).
 
 A coding agent such as Claude Code can work on your projects: create them, read and
 write files, build and see the compiler errors, read logs and traces, and look up
-entities. It complements an MCP server for Home Assistant itself (e.g.
+entities and services. It complements an MCP server for Home Assistant itself (e.g.
 ha-mcp), which controls devices but cannot see this add-on.
 
 1. In the add-on's **Configuration** tab, under **Network**, enter a port
